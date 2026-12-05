@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "forms.html" import catalog_tabs, pagination %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    {{ catalog_tabs(entity) }}
+    <div class="page-heading">
+        <h1>{{ title }}</h1>
+        <a class="button" href="{{ url_for('catalog.edit_record', entity=entity) }}">Добавить запись</a>
+    </div>
+    <form class="panel filter-bar" method="get">
+        <label>Поиск <input name="q" value="{{ term }}" placeholder="Введите название или данные"></label>
+        <label>Сортировка
+            <select name="sort">
+                <option value="asc" {% if not descending %}selected{% endif %}>По возрастанию</option>
+                <option value="desc" {% if descending %}selected{% endif %}>По убыванию</option>
+            </select>
+        </label>
+        <button type="submit" class="secondary">Применить</button>
+    </form>
+    {% if rows %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>ID</th>{% for field in fields %}<th>{{ field.title }}</th>{% endfor %}<th></th></tr></thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td>{{ row[key] }}</td>
+                            {% for field in fields %}
+                                <td>{% if field.kind in options %}{{ options[field.kind].get(row[field.key], row[field.key]) }}{% else %}{{ row[field.key]|display }}{% endif %}</td>
+                            {% endfor %}
+                            <td><a href="{{ url_for('catalog.edit_record', entity=entity, record_id=row[key]) }}">Редактировать</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="panel muted">Записи не найдены.</p>
+    {% endif %}
+    {{ pagination(page, has_next) }}
+{% endblock %}

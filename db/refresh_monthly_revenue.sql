@@ -1,0 +1,1 @@
+REFRESH MATERIALIZED VIEW hotel_booking.mv_monthly_revenue;

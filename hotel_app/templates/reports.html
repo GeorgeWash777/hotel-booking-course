@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "forms.html" import token %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <div class="page-heading"><h1>Отчёты</h1></div>
+    <div class="report-layout">
+        <nav class="tabs report-nav" aria-label="Виды отчётов">
+            {% for key, report in reports.items() %}
+                <a href="{{ url_for('reports.show', name=key) }}" {% if key == name %}aria-current="page"{% endif %}>{{ report[0] }}</a>
+            {% endfor %}
+        </nav>
+        <section class="report-body">
+            <h2>{{ title }}</h2>
+            <form class="panel filter-bar" method="get">
+                {% for key in keys %}
+                    {% set input_value = request.args.get(key, '') %}
+                    <label>{{ labels[key] }}
+                        {% if key in numbers %}
+                            <input name="{{ key }}" type="number" min="1" value="{{ input_value }}" required>
+                        {% elif key == 'city' %}
+                            <input name="{{ key }}" value="{{ input_value }}" required>
+                        {% elif key in months %}
+                            <input name="{{ key }}" type="month" value="{{ input_value[:7] }}" required>
+                        {% else %}
+                            <input name="{{ key }}" type="date" value="{{ input_value }}" required>
+                        {% endif %}
+                    </label>
+                {% endfor %}
+                <button type="submit">Сформировать</button>
+            </form>
+            {% if name == '08_revenue_ranking' %}
+                <form class="actions" method="post" action="{{ url_for('reports.refresh_revenue', month=request.args.get('month')) }}">
+                    {{ token() }}<button class="secondary" type="submit">Обновить сводку выручки</button>
+                </form>
+            {% endif %}
+            {% if rows %}
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr>{% for column in columns %}<th>{{ labels.get(column, column) }}</th>{% endfor %}</tr></thead>
+                        <tbody>
+                        {% for row in rows[:200] %}
+                            <tr>{% for column in columns %}<td>{{ status_label.get(row[column], row[column]) if column == 'status' else row[column]|display }}</td>{% endfor %}</tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if truncated %}<p class="muted">Показаны первые 200 строк. Уточни параметры, чтобы сузить отчёт.</p>{% endif %}
+            {% elif rows is not none %}
+                <p class="panel muted">По этим параметрам результатов нет.</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

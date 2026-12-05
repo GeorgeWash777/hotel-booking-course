@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "forms.html" import token %}
+{% block title %}{{ 'Черновик брони' if booking_id else 'Новая бронь' }}{% endblock %}
+{% block content %}
+    <a class="back-link" href="{{ url_for('bookings.show_booking', booking_id=booking_id) if booking_id else url_for('bookings.list_bookings') }}">← К {{ 'брони' if booking_id else 'бронированиям' }}</a>
+    <div class="page-heading"><h1>{{ 'Черновик № ' ~ booking_id if booking_id else 'Новая бронь' }}</h1></div>
+    <form class="panel record-form" method="post">
+        {{ token() }}
+        <label>Номер
+            <select name="room_id" required>
+                <option value="">Выбери номер</option>
+                {% for room in rooms %}
+                    <option value="{{ room.room_id }}" {% if values.get('room_id') == room.room_id|string %}selected{% endif %}>{{ room.city }} · {{ room.hotel }} · {{ room.room_number }} · до {{ room.max_guests }} гостей · {{ room.nightly_rate|display }} ₽</option>
+                {% endfor %}
+            </select>
+        </label>
+        <div class="form-pair">
+            <label>Заезд <input type="date" name="check_in" value="{{ values.get('check_in', '') }}" required></label>
+            <label>Выезд <input type="date" name="check_out" value="{{ values.get('check_out', '') }}" required></label>
+        </div>
+        <label>Гости
+            <select name="guest_id" multiple size="7">
+                {% for guest in guests %}
+                    <option value="{{ guest.guest_id }}" {% if guest.guest_id|string in chosen %}selected{% endif %}>{{ guest.last_name }} {{ guest.first_name }} · № {{ guest.guest_id }}</option>
+                {% endfor %}
+            </select>
+            <small>Для выбора нескольких гостей удерживай Ctrl. <a href="{{ url_for('catalog.edit_record', entity='guests') }}" target="_blank" rel="noopener">Добавить гостя в справочник</a></small>
+        </label>
+        <label>Пожелания гостя <textarea name="requests" rows="3">{{ values.get('requests', '') }}</textarea></label>
+        <div class="actions">
+            <button type="submit" name="action" value="confirm">Подтвердить бронь</button>
+            <button class="secondary" type="submit" name="action" value="save">Сохранить черновик</button>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!hotel_app
+!hotel_app/**
+!scripts
+!scripts/run_report.py
+!db
+!db/reports
+!db/reports/**
+**/__pycache__

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Поиск номера{% endblock %}
+{% block content %}
+    <div class="page-heading"><h1>Поиск номера</h1></div>
+    <form class="panel filter-bar" method="get">
+        <label>Город
+            <select name="city" required>
+                <option value="">Выбери город</option>
+                {% for item in cities %}<option {% if item.city == filters.city %}selected{% endif %}>{{ item.city }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Заезд <input type="date" name="check_in" value="{{ filters.check_in }}" required></label>
+        <label>Выезд <input type="date" name="check_out" value="{{ filters.check_out }}" required></label>
+        <label>Гостей <input type="number" name="guests" min="1" max="32767" value="{{ filters.guests }}" required></label>
+        <button type="submit">Найти номера</button>
+    </form>
+    {% if rooms %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Отель</th><th>Номер</th><th>Категория</th><th>Вместимость</th><th>За ночь, ₽</th><th></th></tr></thead>
+                <tbody>
+                {% for room in rooms %}
+                    <tr>
+                        <td>{{ room.hotel }}</td><td>{{ room.room_number }}</td><td>{{ room.room_type }}</td>
+                        <td>{{ room.max_guests }}</td><td>{{ room.nightly_rate|display }}</td>
+                        <td><a class="button secondary" href="{{ url_for('bookings.edit_booking', room_id=room.room_id, check_in=filters.check_in, check_out=filters.check_out) }}">Забронировать</a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif rooms is not none %}
+        <p class="panel muted">На эти даты нет свободных номеров подходящей вместимости.</p>
+    {% endif %}
+{% endblock %}

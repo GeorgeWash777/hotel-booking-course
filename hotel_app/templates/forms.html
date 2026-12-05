@@ -1,0 +1,21 @@
+{% macro token() -%}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro pagination(page, has_next) -%}
+    {% if page > 1 or has_next %}
+        <nav class="pagination" aria-label="Страницы">
+            {% if page > 1 %}<a class="button secondary" href="{{ page_link(page - 1) }}">Назад</a>{% endif %}
+            <span>Страница {{ page }}</span>
+            {% if has_next %}<a class="button secondary" href="{{ page_link(page + 1) }}">Далее</a>{% endif %}
+        </nav>
+    {% endif %}
+{%- endmacro %}
+
+{% macro catalog_tabs(current) -%}
+    <nav class="tabs" aria-label="Справочники">
+        {% for key, label in [('hotels', 'Отели'), ('room_types', 'Категории'), ('rooms', 'Номера'), ('guests', 'Гости')] %}
+            <a href="{{ url_for('catalog.list_records', entity=key) }}" {% if current == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+{%- endmacro %}

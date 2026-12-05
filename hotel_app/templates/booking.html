@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "forms.html" import token %}
+{% block title %}Бронь № {{ booking.booking_id }}{% endblock %}
+{% block content %}
+    <a class="back-link" href="{{ url_for('bookings.list_bookings') }}">← К бронированиям</a>
+    <div class="page-heading">
+        <h1>Бронь № {{ booking.booking_id }}</h1>
+        <span class="status status-{{ booking.status }}">{{ statuses[booking.status] }}</span>
+    </div>
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>{{ booking.hotel_name }} · № {{ booking.room_number }}</h2>
+            <dl class="facts">
+                <dt>Заезд по брони</dt><dd>{{ booking.check_in_date|display }}</dd>
+                <dt>Выезд по брони</dt><dd>{{ booking.check_out_date|display }}</dd>
+                <dt>Стоимость</dt><dd>{{ booking.booking_total|display }} ₽</dd>
+                <dt>Оплачено</dt><dd>{{ booking.amount|display }}{% if booking.amount is not none %} ₽{% endif %}</dd>
+                {% if booking.checked_in_at %}<dt>Фактический заезд</dt><dd>{{ booking.checked_in_at|display }}</dd>{% endif %}
+                {% if booking.checked_out_at %}<dt>Фактический выезд</dt><dd>{{ booking.checked_out_at|display }}</dd>{% endif %}
+                {% if booking.special_requests %}<dt>Пожелания</dt><dd>{{ booking.special_requests }}</dd>{% endif %}
+            </dl>
+        </section>
+        <section class="panel">
+            <h2>Гости</h2>
+            {% if guests %}<ul class="flat-list">{% for guest in guests %}<li>{{ guest.last_name }} {{ guest.first_name }}</li>{% endfor %}</ul>
+            {% else %}<p class="muted">Список гостей пока пуст.</p>{% endif %}
+        </section>
+    </div>
+    {% if booking.status in ['confirmed', 'checked_in'] %}
+        {% set is_arrival = booking.status == 'confirmed' %}
+        <form class="panel filter-bar" method="post" action="{{ url_for('bookings.booking_action', booking_id=booking.booking_id, action='check-in' if is_arrival else 'check-out') }}">
+            {{ token() }}
+            <label>Дата и время по Москве <input type="datetime-local" name="moment" value="{{ now }}" required></label>
+            {% if is_arrival %}<label>Сумма оплаты, ₽ <input type="number" name="amount" min="0.01" step="0.01" value="{{ booking.booking_total }}" required></label>{% endif %}
+            <button type="submit">{{ 'Оформить заселение' if is_arrival else 'Оформить выезд' }}</button>
+        </form>
+    {% endif %}
+    {% if booking.status in ['draft', 'confirmed'] %}
+        <div class="actions">
+            {% if booking.status == 'draft' %}<a class="button secondary" href="{{ url_for('bookings.edit_booking', booking_id=booking.booking_id) }}">Редактировать черновик</a>{% endif %}
+            <form method="post" action="{{ url_for('bookings.booking_action', booking_id=booking.booking_id, action='cancel') }}">
+                {{ token() }}<button type="submit" class="secondary">Отменить бронь</button>
+            </form>
+            {% if booking.status == 'draft' %}
+                <form method="post" action="{{ url_for('bookings.booking_action', booking_id=booking.booking_id, action='delete') }}">
+                    {{ token() }}<button type="submit" class="danger">Удалить черновик</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

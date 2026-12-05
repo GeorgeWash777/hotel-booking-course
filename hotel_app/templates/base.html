@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Бронирование номеров{% endblock %} · Стойка отеля</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell header-layout">
+            <a class="brand" href="{{ url_for('home') }}"><span class="brand-icon" aria-hidden="true">H</span> Стойка отеля</a>
+            <nav aria-label="Основная навигация">
+                <a href="{{ url_for('bookings.list_bookings') }}" {% if request.blueprint == 'bookings' and request.endpoint != 'bookings.availability' %}aria-current="page"{% endif %}>Бронирования</a>
+                <a href="{{ url_for('bookings.availability') }}" {% if request.endpoint == 'bookings.availability' %}aria-current="page"{% endif %}>Поиск номера</a>
+                <a href="{{ url_for('catalog.list_records', entity='hotels') }}" {% if request.blueprint == 'catalog' %}aria-current="page"{% endif %}>Справочники</a>
+                <a href="{{ url_for('reports.index') }}" {% if request.blueprint == 'reports' %}aria-current="page"{% endif %}>Отчёты</a>
+            </nav>
+        </div>
+    </header>
+    <main class="shell main-content">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <div class="notice notice-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

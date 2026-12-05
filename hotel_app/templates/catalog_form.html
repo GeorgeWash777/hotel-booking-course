@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "forms.html" import token %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <a class="back-link" href="{{ url_for('catalog.list_records', entity=entity) }}">← {{ title }}</a>
+    <div class="page-heading"><h1>{{ 'Редактировать запись' if record_id else 'Добавить запись' }}</h1></div>
+    <form class="panel record-form" method="post">
+        {{ token() }}
+        {% for field in fields %}
+            {% set value = values.get(field.key) %}
+            <label>{{ field.title }}
+                {% if field.kind in options %}
+                    <select name="{{ field.key }}" required {% if record_id and field.fixed %}disabled{% endif %}>
+                        <option value="">Выбери значение</option>
+                        {% for id, label in options[field.kind].items() %}
+                            <option value="{{ id }}" {% if value|string == id|string %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input name="{{ field.key }}" value="{{ value if value is not none else '' }}"
+                        type="{{ 'number' if field.kind in ['integer', 'money'] else field.kind }}"
+                        {% if field.kind == 'money' %}min="0.01" step="0.01"{% elif field.kind == 'integer' %}min="1" max="32767"{% endif %}
+                        {% if not field.optional %}required{% endif %} {% if record_id and field.fixed %}readonly{% endif %}>
+                {% endif %}
+                {% if record_id and field.fixed %}<small>Значение задаётся при создании.</small>{% endif %}
+            </label>
+        {% endfor %}
+        <div class="actions"><button type="submit">Сохранить</button></div>
+    </form>
+    {% if record_id %}
+        <form class="actions" method="post" action="{{ url_for('catalog.delete_record', entity=entity, record_id=record_id) }}">
+            {{ token() }}<button class="danger" type="submit">Удалить запись</button>
+        </form>
+    {% endif %}
+{% endblock %}
