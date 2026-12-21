@@ -54,6 +54,11 @@ SELECT to_regclass('hotel_booking.bookings_one_checked_in_per_room_idx') IS NULL
     \ir 007_one_active_stay_per_room.sql
 \endif
 
+SELECT to_regclass('hotel_booking.stays_no_room_overlap') IS NULL AS needs_stay_intervals \gset
+\if :needs_stay_intervals
+    \ir 008_actual_stay_intervals.sql
+\endif
+
 SELECT 'CREATE ROLE hotel_local LOGIN IN ROLE hotel_staff'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hotel_local')
 \gexec

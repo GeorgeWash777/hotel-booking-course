@@ -3,6 +3,6 @@
 \set slot_days 30
 \if :{?seed_date}
 \else
-    \set seed_date '2026-12-01'
+    SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date AS seed_date \gset
 \endif
 \ir seed_data.sql

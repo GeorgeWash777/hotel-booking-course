@@ -25,6 +25,7 @@ LABELS = {
     "from_month": "С месяца", "to_month": "До месяца (не включая)", "month": "Месяц оплаты",
     "room_id": "ID номера", "hotel": "Отель", "room_number": "Номер", "room_type": "Категория",
     "max_guests": "Вместимость", "nightly_rate": "За ночь, ₽", "booking_id": "Бронь",
+    "active_stay_checkout_date": "Плановый выезд текущих гостей",
     "check_in_date": "Заезд по брони", "check_out_date": "Выезд по брони", "status": "Статус",
     "guest_count": "Гостей", "hotel_name": "Отель", "booking_total": "Стоимость, ₽",
     "amount_paid": "Оплачено, ₽", "checked_in_at": "Заезд", "checked_out_at": "Выезд",

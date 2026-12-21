@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, time as clock_time, timedelta
 from decimal import Decimal
 import os
 from pathlib import Path
@@ -15,6 +15,7 @@ import pytest
 from scripts.import_rooms import import_rooms
 from scripts.run_report import load_report
 from hotel_app import create_app
+from hotel_app.web import MOSCOW
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,8 +72,15 @@ def test_database():
             with psycopg.connect(dsn, autocommit=True) as connection:
                 for script in ("001_schema.sql", "002_operations.sql"):
                     connection.execute((ROOT / "db" / script).read_text(encoding="utf-8"))
-                _, _, room, existing_booking, _ = prepare_booking(connection, "Миграция")
-                for script in ("003_booking_requests.sql", "004_report_views.sql", "007_one_active_stay_per_room.sql"):
+                _, _, room, existing_booking, guests = prepare_booking(connection, "Миграция")
+                completed_booking = create_draft(connection, room)
+                connection.execute("SELECT hotel_booking.confirm_booking(%s, %s)", (completed_booking, guests[:1]))
+                connection.execute("SELECT hotel_booking.check_in_booking(%s, 10000, %s)", (completed_booking, ARRIVAL))
+                connection.execute("SELECT hotel_booking.check_out_booking(%s, %s)", (completed_booking, DEPARTURE))
+                for script in (
+                    "003_booking_requests.sql", "004_report_views.sql",
+                    "007_one_active_stay_per_room.sql", "008_actual_stay_intervals.sql",
+                ):
                     connection.execute((ROOT / "db" / script).read_text(encoding="utf-8"))
 
             yield dsn, existing_booking, room
@@ -101,6 +109,12 @@ def test_migration_preserves_existing_booking(test_database):
             (booking,),
         ).fetchone()
         assert result == (room, Decimal("5000.00"), None)
+        assert connection.execute(
+            """SELECT s.room_id, s.checked_in_at, s.checked_out_at
+               FROM hotel_booking.stays s JOIN hotel_booking.bookings b USING (booking_id)
+               WHERE b.room_id = %s""",
+            (room,),
+        ).fetchall() == [(room, ARRIVAL, DEPARTURE)]
         with pytest.raises(psycopg.errors.CheckViolation):
             connection.execute(
                 "UPDATE hotel_booking.bookings SET special_requests = '  ' WHERE booking_id = %s",
@@ -237,9 +251,9 @@ def test_concurrent_check_in_for_adjacent_bookings(test_database, first_commits)
                     wait_for_lock(observer, second.info.backend_pid, future)
                     if first_commits:
                         first.commit()
-                        with pytest.raises(psycopg.errors.UniqueViolation) as conflict:
+                        with pytest.raises(psycopg.errors.ExclusionViolation) as conflict:
                             future.result(timeout=5)
-                        assert conflict.value.diag.constraint_name == "bookings_one_checked_in_per_room_idx"
+                        assert conflict.value.diag.constraint_name == "stays_no_room_overlap"
                     else:
                         first.rollback()
                         future.result(timeout=5)
@@ -249,8 +263,13 @@ def test_concurrent_check_in_for_adjacent_bookings(test_database, first_commits)
         if first_commits:
             assert state(observer, first_booking) == ("checked_in", 1, 1, 1, 4)
             assert state(observer, second_booking) == ("confirmed", 1, 0, 0, 2)
-            observer.execute("SELECT hotel_booking.check_out_booking(%s, %s)", (first_booking, DEPARTURE))
-            observer.execute(check_in, (second_booking, next_arrival))
+            late_departure = next_arrival.replace(hour=18)
+            observer.execute("SELECT hotel_booking.check_out_booking(%s, %s)", (first_booking, late_departure))
+            with pytest.raises(psycopg.errors.ExclusionViolation) as conflict:
+                observer.execute(check_in, (second_booking, next_arrival))
+            assert conflict.value.diag.constraint_name == "stays_no_room_overlap"
+            assert state(observer, second_booking) == ("confirmed", 1, 0, 0, 2)
+            observer.execute(check_in, (second_booking, late_departure))
             assert state(observer, second_booking) == ("checked_in", 1, 1, 1, 4)
         else:
             assert state(observer, first_booking) == ("confirmed", 1, 0, 0, 2)
@@ -319,12 +338,12 @@ def report_data(test_database):
             moment = datetime.fromisoformat(f"{end}T11:00:00+03:00")
             connection.execute("SELECT hotel_booking.check_out_booking(%s, %s)", (booking, moment))
 
-        cross_month = reserve(room, guests[0], "2030-07-30", "2030-08-02")
-        arrive(cross_month, "2030-07-30", 15000)
-        depart(cross_month, "2030-08-02")
         early = reserve(room, guests[0], "2030-07-10", "2030-07-12")
         arrive(early, "2030-07-10", 10000)
         depart(early, "2030-07-12")
+        cross_month = reserve(room, guests[0], "2030-07-30", "2030-08-02")
+        arrive(cross_month, "2030-07-30", 15000)
+        depart(cross_month, "2030-08-02")
         overdue = reserve(second_room, guests[1], "2030-07-02", "2030-07-04")
         arrive(overdue, "2030-07-02", 10000)
         arrival = reserve(second_room, guests[0], "2030-07-30", "2030-08-01")
@@ -437,6 +456,37 @@ def form_post(client, url, values=None, follow=True):
     with client.session_transaction() as session:
         csrf = session["csrf_token"]
     return client.post(url, data={"csrf_token": csrf, **(values or {})}, follow_redirects=follow)
+
+
+def test_flask_availability_hides_occupied_room_today(staff_app):
+    app, dsn = staff_app
+    today = datetime.now(MOSCOW).date()
+    yesterday = today - timedelta(days=1)
+    tomorrow = today + timedelta(days=1)
+    city = "Город для проверки занятости"
+    with psycopg.connect(dsn, autocommit=True) as admin:
+        hotel, _, _, booking, guests = prepare_booking(admin, "Отель с открытым проживанием")
+        admin.execute("UPDATE hotel_booking.hotels SET city = %s WHERE hotel_id = %s", (city, hotel))
+        admin.execute(
+            """UPDATE hotel_booking.bookings SET check_in_date = %s, check_out_date = %s
+               WHERE booking_id = %s""",
+            (yesterday, today, booking),
+        )
+        admin.execute("SELECT hotel_booking.confirm_booking(%s, %s)", (booking, guests[:1]))
+        admin.execute("SELECT hotel_booking.check_in_booking(%s, 5000, %s)", (
+            booking, datetime.combine(yesterday, clock_time(14), MOSCOW),
+        ))
+
+        client = app.test_client()
+        search = {"city": city, "guests": 1, "check_in": today.isoformat(), "check_out": tomorrow.isoformat()}
+        assert "На эти даты нет свободных номеров" in client.get("/availability", query_string=search).text
+        future = {**search, "check_in": tomorrow.isoformat(), "check_out": (tomorrow + timedelta(days=1)).isoformat()}
+        page = client.get("/availability", query_string=future).text
+        assert "Забронировать" in page and "Не оформлен выезд предыдущих гостей" in page
+        admin.execute("SELECT hotel_booking.check_out_booking(%s, %s)", (
+            booking, datetime.combine(today, clock_time(11), MOSCOW),
+        ))
+        assert "Забронировать" in client.get("/availability", query_string=search).text
 
 
 def test_flask_booking_lifecycle_as_staff(staff_app):

@@ -21,7 +21,14 @@
                 <tbody>
                 {% for room in rooms %}
                     <tr>
-                        <td>{{ room.hotel }}</td><td>{{ room.room_number }}</td><td>{{ room.room_type }}</td>
+                        <td>{{ room.hotel }}</td>
+                        <td>
+                            {{ room.room_number }}
+                            {% if room.active_stay_checkout_date %}
+                                <br><small>Не оформлен выезд предыдущих гостей. Плановый выезд {{ room.active_stay_checkout_date|display }}.</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ room.room_type }}</td>
                         <td>{{ room.max_guests }}</td><td>{{ room.nightly_rate|display }}</td>
                         <td><a class="button secondary" href="{{ url_for('bookings.edit_booking', room_id=room.room_id, check_in=filters.check_in, check_out=filters.check_out) }}">Забронировать</a></td>
                     </tr>

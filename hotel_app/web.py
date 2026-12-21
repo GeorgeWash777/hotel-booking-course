@@ -76,6 +76,8 @@ def validation_message(error):
         return str(error)
     if isinstance(error, psycopg.OperationalError):
         raise error
+    if error.diag.constraint_name == "stays_no_room_overlap":
+        return "Фактическое проживание пересекается с другим в этом номере. Проверь время заезда и выезда."
     if error.sqlstate == "23P01":
         return "На эти даты номер уже забронирован. Выбери другой номер или измени даты."
     if error.diag.constraint_name == "booking_guest_capacity":
