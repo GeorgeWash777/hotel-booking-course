@@ -49,6 +49,11 @@ SELECT to_regprocedure('hotel_booking.save_draft(integer,integer,date,date,integ
     \ir 006_app_permissions.sql
 \endif
 
+SELECT to_regclass('hotel_booking.bookings_one_checked_in_per_room_idx') IS NULL AS needs_active_stay_index \gset
+\if :needs_active_stay_index
+    \ir 007_one_active_stay_per_room.sql
+\endif
+
 SELECT 'CREATE ROLE hotel_local LOGIN IN ROLE hotel_staff'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hotel_local')
 \gexec

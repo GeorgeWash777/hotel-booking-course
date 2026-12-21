@@ -82,6 +82,8 @@ def validation_message(error):
         return "Количество гостей превышает вместимость номера."
     if error.diag.constraint_name == "booking_payment_amount":
         return "Оплата должна совпасть с итоговой стоимостью брони."
+    if error.diag.constraint_name == "bookings_one_checked_in_per_room_idx":
+        return "Номер ещё занят. Сначала оформи выезд предыдущих гостей."
     if error.sqlstate == "22023":
         return error.diag.message_primary
     return {

@@ -72,7 +72,7 @@ def test_database():
                 for script in ("001_schema.sql", "002_operations.sql"):
                     connection.execute((ROOT / "db" / script).read_text(encoding="utf-8"))
                 _, _, room, existing_booking, _ = prepare_booking(connection, "Миграция")
-                for script in ("003_booking_requests.sql", "004_report_views.sql"):
+                for script in ("003_booking_requests.sql", "004_report_views.sql", "007_one_active_stay_per_room.sql"):
                     connection.execute((ROOT / "db" / script).read_text(encoding="utf-8"))
 
             yield dsn, existing_booking, room
@@ -174,9 +174,9 @@ def wait_for_lock(observer, pid, future):
             return
         if future.done():
             future.result()
-            pytest.fail("Second confirmation finished before the first transaction was released")
+            pytest.fail("Second operation finished before the first transaction was released")
         time.sleep(0.03)
-    pytest.fail("Second confirmation did not wait for a lock")
+    pytest.fail("Second operation did not wait for a lock")
 
 
 @pytest.mark.parametrize("first_commits", [True, False], ids=["commit", "rollback"])
@@ -210,6 +210,56 @@ def test_concurrent_confirmation(test_database, first_commits):
 
         assert state(observer, winner) == ("confirmed", 1, 0, 0, 2)
         assert state(observer, loser) == ("draft", 0, 0, 0, 1)
+
+
+@pytest.mark.parametrize("first_commits", [True, False], ids=["commit", "rollback"])
+def test_concurrent_check_in_for_adjacent_bookings(test_database, first_commits):
+    dsn, _, _ = test_database
+    with psycopg.connect(dsn, autocommit=True) as observer:
+        _, _, room, first_booking, guests = prepare_booking(observer, f"Два заселения {first_commits}")
+        second_booking = insert_id(
+            observer,
+            """INSERT INTO hotel_booking.bookings (room_id, check_in_date, check_out_date, agreed_nightly_rate)
+               VALUES (%s, DATE '2026-12-12', DATE '2026-12-14', 5000) RETURNING booking_id""",
+            (room,),
+        )
+        observer.execute("SELECT hotel_booking.confirm_booking(%s, %s)", (first_booking, guests[:1]))
+        observer.execute("SELECT hotel_booking.confirm_booking(%s, %s)", (second_booking, guests[1:]))
+        next_arrival = datetime.fromisoformat("2026-12-12T14:00:00+03:00")
+        check_in = "SELECT hotel_booking.check_in_booking(%s, 10000, %s)"
+
+        with psycopg.connect(dsn) as first, psycopg.connect(dsn, autocommit=True) as second:
+            first.execute(check_in, (first_booking, ARRIVAL))
+            second.execute("SET statement_timeout = '10s'")
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(second.execute, check_in, (second_booking, next_arrival))
+                try:
+                    wait_for_lock(observer, second.info.backend_pid, future)
+                    if first_commits:
+                        first.commit()
+                        with pytest.raises(psycopg.errors.UniqueViolation) as conflict:
+                            future.result(timeout=5)
+                        assert conflict.value.diag.constraint_name == "bookings_one_checked_in_per_room_idx"
+                    else:
+                        first.rollback()
+                        future.result(timeout=5)
+                finally:
+                    first.rollback()
+
+        if first_commits:
+            assert state(observer, first_booking) == ("checked_in", 1, 1, 1, 4)
+            assert state(observer, second_booking) == ("confirmed", 1, 0, 0, 2)
+            observer.execute("SELECT hotel_booking.check_out_booking(%s, %s)", (first_booking, DEPARTURE))
+            observer.execute(check_in, (second_booking, next_arrival))
+            assert state(observer, second_booking) == ("checked_in", 1, 1, 1, 4)
+        else:
+            assert state(observer, first_booking) == ("confirmed", 1, 0, 0, 2)
+            assert state(observer, second_booking) == ("checked_in", 1, 1, 1, 4)
+
+        observer.execute(
+            "SELECT hotel_booking.check_out_booking(%s, %s)",
+            (second_booking, datetime.fromisoformat("2026-12-14T11:00:00+03:00")),
+        )
 
 
 def test_csv_import_rolls_back_entire_file(test_database, tmp_path):
