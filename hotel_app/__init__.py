@@ -54,7 +54,7 @@ def create_app(test_config=None):
             expected = session.get("csrf_token", "")
             supplied = request.form.get("csrf_token", "")
             if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
-                abort(400, description="Форма устарела. Открой её заново.")
+                abort(400, description="Форма устарела. Откройте её заново.")
 
     @app.get("/")
     def home():
@@ -69,6 +69,6 @@ def create_app(test_config=None):
     def connection_error(error):
         app.logger.warning("PostgreSQL connection error: %s", error.sqlstate)
         return render_template("error.html", title="База недоступна",
-                               message="Проверь, что PostgreSQL запущен и параметры подключения верны."), 503
+                               message="Проверьте, запущен ли PostgreSQL и верны ли настройки подключения."), 503
 
     return app

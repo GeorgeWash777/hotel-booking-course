@@ -8,7 +8,7 @@
         {{ token() }}
         <label>Номер
             <select name="room_id" required>
-                <option value="">Выбери номер</option>
+                <option value="">Выберите номер</option>
                 {% for room in rooms %}
                     <option value="{{ room.room_id }}" {% if values.get('room_id') == room.room_id|string %}selected{% endif %}>{{ room.city }} · {{ room.hotel }} · {{ room.room_number }} · до {{ room.max_guests }} гостей · {{ room.nightly_rate|display }} ₽</option>
                 {% endfor %}
@@ -24,7 +24,7 @@
                     <option value="{{ guest.guest_id }}" {% if guest.guest_id|string in chosen %}selected{% endif %}>{{ guest.last_name }} {{ guest.first_name }} · № {{ guest.guest_id }}</option>
                 {% endfor %}
             </select>
-            <small>Для выбора нескольких гостей удерживай Ctrl. <a href="{{ url_for('catalog.edit_record', entity='guests') }}" target="_blank" rel="noopener">Добавить гостя в справочник</a></small>
+            <small>Чтобы выбрать нескольких гостей, удерживайте Ctrl. <a href="{{ url_for('catalog.edit_record', entity='guests') }}" target="_blank" rel="noopener">Добавить гостя</a></small>
         </label>
         <label>Пожелания гостя <textarea name="requests" rows="3">{{ values.get('requests', '') }}</textarea></label>
         <div class="actions">

@@ -45,14 +45,14 @@ def parse_parameters(keys):
         value = request.args.get(key, "").strip()
         if key == "city":
             if not value:
-                raise ValueError("Укажи город.")
+                raise ValueError("Укажите город.")
             parameters[key] = value
         elif key in NUMBERS:
             parameters[key] = positive_int(value, LABELS[key])
         elif key in MONTHS:
             parameters[key] = calendar_date(value + "-01" if len(value) == 7 else value, LABELS[key])
             if parameters[key].day != 1:
-                raise ValueError("Месяц указывается первым числом.")
+                raise ValueError("Выберите первое число месяца.")
         else:
             parameters[key] = calendar_date(value, LABELS[key])
     for first, last in (("from_date", "to_date"), ("from_month", "to_month"), ("check_in", "check_out")):

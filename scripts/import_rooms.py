@@ -38,7 +38,7 @@ def import_rooms(connection, csv_path):
                 or not rate.is_finite() or not 0 < rate <= Decimal("99999999.99")
                 or rate != rate.quantize(Decimal("0.01"))
             ):
-                raise ValueError(f"Строка {line}: проверь номер комнаты, идентификаторы и тариф")
+                raise ValueError(f"Строка {line}: проверьте номер комнаты, идентификаторы и тариф")
 
             try:
                 connection.execute(INSERT_ROOM, (hotel, category, room, rate))
@@ -51,7 +51,7 @@ def import_rooms(connection, csv_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Загрузить партию номеров из CSV в PostgreSQL")
+    parser = argparse.ArgumentParser(description="Загрузить список номеров из CSV")
     parser.add_argument("csv_path", type=Path)
     args = parser.parse_args()
 

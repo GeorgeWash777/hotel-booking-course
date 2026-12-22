@@ -38,9 +38,9 @@ def positive_int(value, label, maximum=2_147_483_647):
     try:
         number = int(value)
     except (ValueError, TypeError):
-        raise ValueError(f"{label}. Укажи целое число.") from None
+        raise ValueError(f"{label}. Введите целое число.") from None
     if not 1 <= number <= maximum:
-        raise ValueError(f"{label}. Укажи число от 1 до {maximum}.")
+        raise ValueError(f"{label}. Введите число от 1 до {maximum}.")
     return number
 
 
@@ -51,14 +51,14 @@ def money(value, label, maximum=Decimal("99999999.99")):
             return amount
     except (InvalidOperation, TypeError):
         pass
-    raise ValueError(f"{label}. Укажи положительную сумму с точностью до копеек.")
+    raise ValueError(f"{label}. Введите сумму больше нуля с точностью до копеек.")
 
 
 def calendar_date(value, label):
     try:
         return date.fromisoformat(value)
     except (ValueError, TypeError):
-        raise ValueError(f"{label}. Укажи дату в формате ГГГГ-ММ-ДД.") from None
+        raise ValueError(f"{label}. Введите дату в формате ГГГГ-ММ-ДД.") from None
 
 
 def local_datetime(value):
@@ -68,7 +68,7 @@ def local_datetime(value):
             return moment.replace(tzinfo=MOSCOW)
     except (ValueError, TypeError):
         pass
-    raise ValueError("Укажи дату и время по Москве.")
+    raise ValueError("Укажите дату и время по Москве.")
 
 
 def validation_message(error):
@@ -77,20 +77,20 @@ def validation_message(error):
     if isinstance(error, psycopg.OperationalError):
         raise error
     if error.diag.constraint_name == "stays_no_room_overlap":
-        return "Фактическое проживание пересекается с другим в этом номере. Проверь время заезда и выезда."
+        return "В это время номер занят другими гостями. Проверьте время заезда и выезда."
     if error.sqlstate == "23P01":
-        return "На эти даты номер уже забронирован. Выбери другой номер или измени даты."
+        return "На эти даты номер уже занят. Выберите другой номер или измените даты."
     if error.diag.constraint_name == "booking_guest_capacity":
         return "Количество гостей превышает вместимость номера."
     if error.diag.constraint_name == "booking_payment_amount":
         return "Оплата должна совпасть с итоговой стоимостью брони."
     if error.diag.constraint_name == "bookings_one_checked_in_per_room_idx":
-        return "Номер ещё занят. Сначала оформи выезд предыдущих гостей."
+        return "Номер ещё занят. Сначала оформите выезд предыдущих гостей."
     if error.sqlstate == "22023":
         return error.diag.message_primary
     return {
-        "P0002": "Связанная запись не найдена. Обнови страницу.",
-        "23503": "Запись связана с другими данными. Проверь выбранные записи или связи перед удалением.",
-        "23505": "Такая запись уже существует. Проверь уникальные поля и список гостей.",
-        "23514": "Проверь даты, время выезда и остальные значения формы.",
-    }.get(error.sqlstate, "Операция завершилась ошибкой базы данных.")
+        "P0002": "Запись не найдена. Обновите страницу.",
+        "23503": "Связанная запись отсутствует или ещё используется.",
+        "23505": "Такая запись уже есть.",
+        "23514": "Проверьте данные в форме.",
+    }.get(error.sqlstate, "Ошибка базы данных.")

@@ -55,7 +55,7 @@ def print_results(stage, measurements):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Сравнить планы на отдельной базе с данными seed_benchmark.sql")
+    parser = argparse.ArgumentParser(description="Сравнить отчёты до и после добавления индексов")
     parser.add_argument("--repetitions", type=int, default=5)
     args = parser.parse_args()
     if args.repetitions < 1:
@@ -67,7 +67,7 @@ def main():
             parser.error("Для замера нужна отдельная база со 100 000 броней")
         for index in INDEX_NAMES:
             if connection.execute("SELECT to_regclass(%s)", (f"hotel_booking.{index}",)).fetchone()[0]:
-                parser.error(f"Индекс {index} уже установлен. Возьми базу до миграции 005.")
+                parser.error(f"Индекс {index} уже есть. Используйте базу без миграции 005.")
 
         print(f"PostgreSQL {connection.info.server_version}; bookings: {count}; repeats: {args.repetitions}", flush=True)
         connection.execute("ANALYZE")

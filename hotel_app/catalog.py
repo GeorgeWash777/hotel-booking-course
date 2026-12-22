@@ -88,9 +88,9 @@ def read_field(field, values):
     if field.kind == "money":
         return money(value, field.title)
     if not value:
-        raise ValueError(f"{field.title}. Заполни это поле.")
+        raise ValueError(f"Заполните поле «{field.title}».")
     if field.kind == "email" and ("@" not in value or any(char.isspace() for char in value)):
-        raise ValueError("Укажи корректный адрес электронной почты.")
+        raise ValueError("Проверьте адрес электронной почты.")
     return value
 
 

@@ -11,7 +11,7 @@
             <label>{{ field.title }}
                 {% if field.kind in options %}
                     <select name="{{ field.key }}" required {% if record_id and field.fixed %}disabled{% endif %}>
-                        <option value="">Выбери значение</option>
+                        <option value="">Выберите значение</option>
                         {% for id, label in options[field.kind].items() %}
                             <option value="{{ id }}" {% if value|string == id|string %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
@@ -22,7 +22,7 @@
                         {% if field.kind == 'money' %}min="0.01" step="0.01"{% elif field.kind == 'integer' %}min="1" max="32767"{% endif %}
                         {% if not field.optional %}required{% endif %} {% if record_id and field.fixed %}readonly{% endif %}>
                 {% endif %}
-                {% if record_id and field.fixed %}<small>Значение задаётся при создании.</small>{% endif %}
+                {% if record_id and field.fixed %}<small>Это поле заполняется при создании записи.</small>{% endif %}
             </label>
         {% endfor %}
         <div class="actions"><button type="submit">Сохранить</button></div>

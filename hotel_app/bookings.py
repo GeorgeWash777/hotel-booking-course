@@ -67,7 +67,7 @@ def availability():
             guests = positive_int(filters["guests"], "Количество гостей", 32767)
             city = filters["city"].strip()
             if not city:
-                raise ValueError("Выбери город.")
+                raise ValueError("Выберите город.")
             rooms = db().execute(load_report("01_available_rooms"), {
                 "city": city, "guests": guests, "check_in": dates[0], "check_out": dates[1],
             }).fetchall()
@@ -140,7 +140,7 @@ def edit_booking(booking_id=None):
             if action not in {"save", "confirm"}:
                 abort(400)
             if action == "confirm" and not guests:
-                raise ValueError("Для подтверждения брони выбери хотя бы одного гостя.")
+                raise ValueError("Выберите хотя бы одного гостя, чтобы подтвердить бронь.")
             with db().transaction():
                 saved = db().execute(
                     "SELECT hotel_booking.save_draft(%s, %s, %s, %s, %s, %s) AS booking_id",

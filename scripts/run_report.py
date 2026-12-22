@@ -17,7 +17,7 @@ def load_report(name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Выполнить SQL-отчёт PostgreSQL и вывести результат как TSV")
+    parser = argparse.ArgumentParser(description="Вывести отчёт в формате TSV")
     parser.add_argument("report", choices=sorted(path.stem for path in REPORTS.glob("*.sql")))
     parser.add_argument("parameters", nargs="*", metavar="имя=значение")
     args = parser.parse_args()
@@ -32,7 +32,7 @@ def main():
         supplied[key] = value
     missing = expected - supplied.keys()
     if missing:
-        parser.error(f"Укажи параметры: {', '.join(sorted(missing))}")
+        parser.error(f"Укажите параметры: {', '.join(sorted(missing))}")
 
     try:
         with psycopg.connect() as connection, connection.execute(query, supplied) as result:
