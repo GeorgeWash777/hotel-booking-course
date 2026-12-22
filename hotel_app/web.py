@@ -1,3 +1,5 @@
+# Подключение к базе и проверка полей форм.
+# Подключение к базе и проверка полей форм.
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo

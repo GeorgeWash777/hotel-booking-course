@@ -1,3 +1,4 @@
+# Настройка приложения Flask.
 import os
 import secrets
 from datetime import date, datetime

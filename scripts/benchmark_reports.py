@@ -1,3 +1,4 @@
+# Сравнение планов запросов до и после добавления индексов.
 import argparse
 from pathlib import Path
 from statistics import median

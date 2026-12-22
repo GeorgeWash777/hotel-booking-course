@@ -1,3 +1,4 @@
+# Поиск номеров и работа с бронями.
 from datetime import datetime, timedelta
 from decimal import Decimal
 

@@ -1,3 +1,4 @@
+# Запуск SQL-отчёта из терминала.
 import argparse
 import csv
 from pathlib import Path

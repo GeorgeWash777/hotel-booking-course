@@ -1,3 +1,4 @@
+# Импорт номеров из CSV.
 import argparse
 import csv
 from decimal import Decimal, InvalidOperation

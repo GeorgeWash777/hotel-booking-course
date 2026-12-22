@@ -1,3 +1,4 @@
+# Справочники отелей, номеров и гостей.
 from dataclasses import dataclass
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
